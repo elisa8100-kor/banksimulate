@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>모의 저금 은행</title>
+  <style>
+    :root {
+      --bg: #eef3ff;
+      --card: #ffffff;
+      --text: #111827;
+      --sub: #6b7280;
+      --main: #2563eb;
+      --main2: #1d4ed8;
+      --green: #16a34a;
+      --red: #dc2626;
+      --yellow: #f59e0b;
+      --border: #dbe3f0;
+    }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --sub: #cbd5e1;
+      --main: #60a5fa;
+      --main2: #3b82f6;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      max-width: 1050px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      font-size: 28px;
+      font-weight: 800;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.08);
+    }
+
+    .full { grid-column: 1 / -1; }
+
+    h1, h2, h3 { margin-top: 0; }
+
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin: 6px 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font-size: 15px;
+    }
+
+    input, select {
+      background: var(--card);
+      color: var(--text);
+    }
+
+    button {
+      background: var(--main);
+      color: white;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--main2); }
+
+    .danger { background: var(--red); }
+    .success { background: var(--green); }
+    .warning { background: var(--yellow); }
+
+    .hidden { display: none; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .stat small { color: var(--sub); }
+    .stat b { display: block; margin-top: 6px; font-size: 20px; }
+
+    .bar-bg {
+      width: 100%;
+      background: #d1d5db;
+      height: 18px;
+      border-radius: 20px;
+      overflow: hidden;
+    }
+
+    .bar {
+      height: 100%;
+      background: var(--green);
+      color: white;
+      font-size: 12px;
+      text-align: center;
+      line-height: 18px;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-block;
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--main);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      margin: 3px;
+    }
+
+    ul { padding-left: 20px; }
+    li { margin-bottom: 8px; }
+
+    .muted { color: var(--sub); }
+
+    @media (max-width: 800px) {
+      .grid, .stats { grid-template-columns: 1fr; }
+      .topbar { flex-direction: column; align-items: stretch; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">🏦 모의 저금 은행</div>
+      <button onclick="toggleDarkMode()">🌙 다크모드 / 라이트모드</button>
+    </div>
+
+    <section id="startPage" class="grid">
+      <div class="card">
+        <h2>계좌 개설</h2>
+        <input id="newName" placeholder="이름" />
+        <input id="newAccount" placeholder="계좌번호" />
+        <input id="newPassword" type="password" placeholder="비밀번호" />
+        <input id="newBalance" type="number" placeholder="초기 입금액" />
+        <button onclick="createAccount()">계좌 개설하기</button>
+      </div>
+
+      <div class="card">
+        <h2>로그인</h2>
+        <input id="loginAccount" placeholder="계좌번호" />
+        <input id="loginPassword" type="password" placeholder="비밀번호" />
+        <button onclick="login()">로그인</button>
+        <p class="muted">브라우저 localStorage에 저장돼서 새로고침해도 유지됩니다.</p>
+      </div>
+    </section>
+
+    <section id="bankPage" class="hidden">
+      <div class="stats">
+        <div class="stat"><small>예금주</small><b id="ownerText">-</b></div>
+        <div class="stat"><small>잔액</small><b id="balanceText">0원</b></div>
+        <div class="stat"><small>포인트</small><b id="pointText">0P</b></div>
+        <div class="stat"><small>VIP 등급</small><b id="vipText">Bronze</b></div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <h2>입금 / 출금</h2>
+          <input id="moneyInput" type="number" placeholder="금액 입력" />
+          <div class="row">
+            <button onclick="deposit()">입금</button>
+            <button class="danger" onclick="withdraw()">출금</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>송금</h2>
+          <input id="receiverAccount" placeholder="받는 계좌번호" />
+          <input id="transferMoney" type="number" placeholder="송금 금액" />
+          <button onclick="transferMoney()">송금하기</button>
+        </div>
+
+        <div class="card">
+          <h2>저금통 만들기</h2>
+          <input id="boxName" placeholder="저금통 이름 예: 여행, 노트북" />
+          <input id="boxGoal" type="number" placeholder="목표 금액" />
+          <button onclick="createSavingsBox()">저금통 생성</button>
+        </div>
+
+        <div class="card">
+          <h2>저금하기</h2>
+          <select id="boxSelect"></select>
+          <input id="saveAmount" type="number" placeholder="저금할 금액" />
+          <button onclick="saveToBox()">저금통에 넣기</button>
+          <button class="warning" onclick="autoSave()">잔액 10% 자동저축</button>
+        </div>
+
+        <div class="card">
+          <h2>은행 이벤트</h2>
+          <button onclick="dailyReward()">🎁 출석 보상 받기</button>
+          <button onclick="addInterest()">💸 기본 10% 이자 받기</button>
+          <button onclick="randomMission()">🎯 랜덤 저축 미션</button>
+          <p id="missionText" class="muted"></p>
+        </div>
+
+        <div class="card">
+          <h2>포인트 상점</h2>
+          <button onclick="buyCoupon()">수수료 면제 쿠폰 구매 - 500P</button>
+          <button onclick="usePointBonus()">포인트 1000P → 10,000원 전환</button>
+          <p class="muted">입금/저금/출석으로 포인트가 쌓입니다.</p>
+        </div>
+
+        <div class="card full">
+          <h2>내 저금통</h2>
+          <div id="savingsArea"></div>
+        </div>
+
+        <div class="card full">
+          <h2>거래내역</h2>
+          <button onclick="clearHistory()">거래내역 삭제</button>
+          <ul id="historyList"></ul>
+        </div>
+
+        <div class="card full">
+          <h2>관리</h2>
+          <div class="row">
+            <button onclick="logout()">로그아웃</button>
+            <button class="danger" onclick="deleteAccount()">현재 계좌 삭제</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let accounts = JSON.parse(localStorage.getItem("mockBankAccounts")) || {};
+    let currentAccount = localStorage.getItem("currentAccount") || null;
+
+    function saveData() {
+      localStorage.setItem("mockBankAccounts", JSON.stringify(accounts));
+      if (currentAccount) localStorage.setItem("currentAccount", currentAccount);
+    }
+
+    function today() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function nowText() {
+      return new Date().toLocaleString("ko-KR");
+    }
+
+    function money(n) {
+      return Number(n).toLocaleString() + "원";
+    }
+
+    function addHistory(text) {
+      accounts[currentAccount].history.unshift(`[${nowText()}] ${text}`);
+    }
+
+    function createAccount() {
+      const name = document.getElementById("newName").value.trim();
+      const account = document.getElementById("newAccount").value.trim();
+      const password = document.getElementById("newPassword").value;
+      const balance = Number(document.getElementById("newBalance").value || 0);
+
+      if (!name || !account || !password) return alert("이름, 계좌번호, 비밀번호를 입력해주세요.");
+      if (accounts[account]) return alert("이미 존재하는 계좌번호입니다.");
+      if (balance < 0) return alert("초기 입금액은 0원 이상이어야 합니다.");
+
+      accounts[account] = {
+        name,
+        account,
+        password,
+        balance,
+        points: 0,
+        coupons: 0,
+        savingsBoxes: {},
+        history: [`[${nowText()}] 계좌 개설: ${money(balance)}`],
+        lastRewardDate: "",
+        mission: null
+      };
+
+      saveData();
+      alert("계좌가 개설되었습니다!");
+    }
+
+    function login() {
+      const account = document.getElementById("loginAccount").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      if (!accounts[account]) return alert("존재하지 않는 계좌입니다.");
+      if (accounts[account].password !== password) return alert("비밀번호가 틀렸습니다.");
+
+      currentAccount = account;
+      saveData();
+      showBankPage();
+    }
+
+    function showBankPage() {
+      if (!currentAccount || !accounts[currentAccount]) return;
+      document.getElementById("startPage").classList.add("hidden");
+      document.getElementById("bankPage").classList.remove("hidden");
+      updateScreen();
+    }
+
+    function updateScreen() {
+      const acc = accounts[currentAccount];
+      const totalSaved = Object.values(acc.savingsBoxes).reduce((sum, b) => sum + b.saved, 0);
+      const totalMoney = acc.balance + totalSaved;
+
+      document.getElementById("ownerText").innerText = acc.name;
+      document.getElementById("balanceText").innerText = money(acc.balance);
+      document.getElementById("pointText").innerText = `${acc.points.toLocaleString()}P`;
+      document.getElementById("vipText").innerText = getVip(totalMoney);
+
+      renderBoxSelect();
+      renderSavingsBoxes();
+      renderHistory();
+      saveData();
+    }
+
+    function getVip(total) {
+      if (total >= 10000000) return "Diamond 💎";
+      if (total >= 5000000) return "Platinum 🏆";
+      if (total >= 1000000) return "Gold 🥇";
+      if (total >= 300000) return "Silver 🥈";
+      return "Bronze 🥉";
+    }
+
+    function deposit() {
+      const amount = Number(document.getElementById("moneyInput").value);
+      if (amount <= 0) return alert("금액을 올바르게 입력해주세요.");
+
+      const acc = accounts[currentAccount];
+      acc.balance += amount;
+      acc.points += Math.floor(amount / 1000);
+      addHistory(`입금: +${money(amount)} / 포인트 +${Math.floor(amount / 1000)}P`);
+      updateScreen();
+    }
+
+    function withdraw() {
+      const amount = Number(document.getElementById("moneyInput").value);
+      const acc = accounts[currentAccount];
+
+      if (amount <= 0) return alert("금액을 올바르게 입력해주세요.");
+      if (amount > acc.balance) return alert("잔액이 부족합니다.");
+
+      acc.balance -= amount;
+      addHistory(`출금: -${money(amount)}`);
+      updateScreen();
+    }
+
+    function transferMoney() {
+      const receiver = document.getElementById("receiverAccount").value.trim();
+      const amount = Number(document.getElementById("transferMoney").value);
+      const sender = accounts[currentAccount];
+
+      if (!accounts[receiver]) return alert("받는 계좌가 없습니다.");
+      if (receiver === currentAccount) return alert("본인 계좌로는 송금할 수 없습니다.");
+      if (amount <= 0) return alert("송금 금액을 올바르게 입력해주세요.");
+
+      let fee = Math.floor(amount * 0.01);
+      if (sender.coupons > 0) {
+        sender.coupons -= 1;
+        fee = 0;
+      }
+
+      if (amount + fee > sender.balance) return alert("잔액이 부족합니다. 송금 수수료도 포함됩니다.");
+
+      sender.balance -= amount + fee;
+      accounts[receiver].balance += amount;
+
+      addHistory(`송금: ${accounts[receiver].name}님에게 -${money(amount)} / 수수료 ${money(fee)}`);
+      accounts[receiver].history.unshift(`[${nowText()}] ${sender.name}님에게 송금받음: +${money(amount)}`);
+      updateScreen();
+      alert("송금 완료!");
+    }
+
+    function createSavingsBox() {
+      const name = document.getElementById("boxName").value.trim();
+      const goal = Number(document.getElementById("boxGoal").value);
+      const acc = accounts[currentAccount];
+
+      if (!name || goal <= 0) return alert("저금통 이름과 목표 금액을 입력해주세요.");
+      if (acc.savingsBoxes[name]) return alert("이미 존재하는 저금통입니다.");
+
+      acc.savingsBoxes[name] = { goal, saved: 0, createdAt: today() };
+      addHistory(`저금통 생성: ${name} / 목표 ${money(goal)}`);
+      updateScreen();
+    }
+
+    function saveToBox() {
+      const name = document.getElementById("boxSelect").value;
+      const amount = Number(document.getElementById("saveAmount").value);
+      const acc = accounts[currentAccount];
+
+      if (!name) return alert("저금통을 먼저 만들어주세요.");
+      if (amount <= 0) return alert("저금 금액을 올바르게 입력해주세요.");
+      if (amount > acc.balance) return alert("잔액이 부족합니다.");
+
+      acc.balance -= amount;
+      acc.savingsBoxes[name].saved += amount;
+      acc.points += Math.floor(amount / 500);
+      addHistory(`${name} 저금통에 저금: -${money(amount)} / 포인트 +${Math.floor(amount / 500)}P`);
+
+      if (acc.savingsBoxes[name].saved >= acc.savingsBoxes[name].goal) {
+        acc.points += 1000;
+        addHistory(`목표 달성 보너스: ${name} / +1000P`);
+        alert(`축하합니다! '${name}' 목표 달성! 보너스 1000P 지급!`);
+      }
+
+      updateScreen();
+    }
+
+    function autoSave() {
+      const acc = accounts[currentAccount];
+      const amount = Math.floor(acc.balance * 0.1);
+      if (amount <= 0) return alert("자동저축할 잔액이 없습니다.");
+
+      if (!acc.savingsBoxes["자동저축"]) {
+        acc.savingsBoxes["자동저축"] = { goal: 1000000, saved: 0, createdAt: today() };
+      }
+
+      acc.balance -= amount;
+      acc.savingsBoxes["자동저축"].saved += amount;
+      acc.points += 100;
+      addHistory(`자동저축: -${money(amount)} / 자동저축 저금통 / +100P`);
+      updateScreen();
+    }
+
+    function dailyReward() {
+      const acc = accounts[currentAccount];
+      if (acc.lastRewardDate === today()) return alert("오늘 출석 보상은 이미 받았습니다.");
+
+      const reward = 5000;
+      acc.balance += reward;
+      acc.points += 100;
+      acc.lastRewardDate = today();
+      addHistory(`출석 보상: +${money(reward)} / +100P`);
+      updateScreen();
+      alert("출석 보상 지급 완료!");
+    }
+
+    function addInterest() {
+      const acc = accounts[currentAccount];
+      const rate = 0.10;
+      const balanceInterest = Math.floor(acc.balance * rate);
+      let boxInterestTotal = 0;
+
+      acc.balance += balanceInterest;
+
+      for (let name in acc.savingsBoxes) {
+        const box = acc.savingsBoxes[name];
+        const interest = Math.floor(box.saved * rate);
+        box.saved += interest;
+        boxInterestTotal += interest;
+      }
+
+      addHistory(`기본 10% 이자 지급: 계좌 +${money(balanceInterest)}, 저금통 총 +${money(boxInterestTotal)}`);
+      updateScreen();
+      alert("10% 이자가 지급되었습니다!");
+    }
+
+    function randomMission() {
+      const missions = [
+        "오늘 10,000원 이상 저금하기",
+        "저금통 하나 새로 만들기",
+        "잔액의 10% 자동저축하기",
+        "출석 보상 받기",
+        "총 자산 100,000원 넘기기"
+      ];
+      const mission = missions[Math.floor(Math.random() * missions.length)];
+      accounts[currentAccount].mission = mission;
+      document.getElementById("missionText").innerText = `오늘의 미션: ${mission}`;
+      addHistory(`랜덤 미션 생성: ${mission}`);
+      updateScreen();
+    }
+
+    function buyCoupon() {
+      const acc = accounts[currentAccount];
+      if (acc.points < 500) return alert("포인트가 부족합니다.");
+
+      acc.points -= 500;
+      acc.coupons += 1;
+      addHistory("수수료 면제 쿠폰 구매: -500P");
+      updateScreen();
+      alert(`쿠폰 구매 완료! 보유 쿠폰: ${acc.coupons}개`);
+    }
+
+    function usePointBonus() {
+      const acc = accounts[currentAccount];
+      if (acc.points < 1000) return alert("포인트가 부족합니다.");
+
+      acc.points -= 1000;
+      acc.balance += 10000;
+      addHistory("포인트 전환: 1000P → 10,000원");
+      updateScreen();
+    }
+
+    function renderBoxSelect() {
+      const select = document.getElementById("boxSelect");
+      const boxes = accounts[currentAccount].savingsBoxes;
+      select.innerHTML = "";
+      Object.keys(boxes).forEach(name => {
+        select.innerHTML += `<option value="${name}">${name}</option>`;
+      });
+    }
+
+    function renderSavingsBoxes() {
+      const area = document.getElementById("savingsArea");
+      const boxes = accounts[currentAccount].savingsBoxes;
+      area.innerHTML = "";
+
+      if (Object.keys(boxes).length === 0) {
+        area.innerHTML = `<p class="muted">아직 저금통이 없습니다.</p>`;
+        return;
+      }
+
+      for (let name in boxes) {
+        const box = boxes[name];
+        let percent = Math.floor((box.saved / box.goal) * 100);
+        if (percent > 100) percent = 100;
+
+        area.innerHTML += `
+          <div class="card">
+            <h3>${name} ${box.saved >= box.goal ? "🎉" : ""}</h3>
+            <p>${money(box.saved)} / ${money(box.goal)}</p>
+            <div class="bar-bg"><div class="bar" style="width:${percent}%">${percent}%</div></div>
+            <p><span class="pill">생성일 ${box.createdAt}</span></p>
+          </div>
+        `;
+      }
+    }
+
+    function renderHistory() {
+      const list = document.getElementById("historyList");
+      const history = accounts[currentAccount].history;
+      list.innerHTML = "";
+      history.forEach(item => list.innerHTML += `<li>${item}</li>`);
+    }
+
+    function clearHistory() {
+      if (!confirm("거래내역을 삭제할까요?")) return;
+      accounts[currentAccount].history = [];
+      updateScreen();
+    }
+
+    function logout() {
+      currentAccount = null;
+      localStorage.removeItem("currentAccount");
+      document.getElementById("bankPage").classList.add("hidden");
+      document.getElementById("startPage").classList.remove("hidden");
+    }
+
+    function deleteAccount() {
+      if (!confirm("정말 현재 계좌를 삭제할까요?")) return;
+      delete accounts[currentAccount];
+      logout();
+      saveData();
+      alert("계좌가 삭제되었습니다.");
+    }
+
+    function toggleDarkMode() {
+      document.body.classList.toggle("dark");
+      localStorage.setItem("darkMode", document.body.classList.contains("dark") ? "yes" : "no");
+    }
+
+    if (localStorage.getItem("darkMode") === "yes") {
+      document.body.classList.add("dark");
+    }
+
+    if (currentAccount && accounts[currentAccount]) {
+      showBankPage();
+    }
+  </script>
+</body>
+</html>
