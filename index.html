@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>모의 저금 은행</title>
+  <title>모의 은행 시뮬레이터</title>
   <style>
     :root {
       --bg: #eef3ff;
@@ -167,7 +167,7 @@
 <body>
   <div class="app">
     <div class="topbar">
-      <div class="brand">🏦 모의 저금 은행</div>
+      <div class="brand">모의 저금 은행</div>
       <button onclick="toggleDarkMode()">🌙 다크모드 / 라이트모드</button>
     </div>
 
@@ -186,7 +186,7 @@
         <input id="loginAccount" placeholder="계좌번호" />
         <input id="loginPassword" type="password" placeholder="비밀번호" />
         <button onclick="login()">로그인</button>
-        <p class="muted">브라우저 localStorage에 저장돼서 새로고침해도 유지됩니다.</p>
+        <p class="muted">안녕하세요!</p>
       </div>
     </section>
 
@@ -217,7 +217,7 @@
 
         <div class="card">
           <h2>저금통 만들기</h2>
-          <input id="boxName" placeholder="저금통 이름 예: 여행, 노트북" />
+          <input id="boxName" placeholder="저금통 이름" />
           <input id="boxGoal" type="number" placeholder="목표 금액" />
           <button onclick="createSavingsBox()">저금통 생성</button>
         </div>
@@ -355,8 +355,9 @@
     }
 
     function getVip(total) {
-      if (total >= 10000000) return "Diamond 💎";
-      if (total >= 5000000) return "Platinum 🏆";
+      if (total >= 100000000) return "😮😮😮";
+      if (total >= 50000000) return "Diamond 💎";
+      if (total >= 10000000) return "Platinum 🏆";
       if (total >= 1000000) return "Gold 🥇";
       if (total >= 300000) return "Silver 🥈";
       return "Bronze 🥉";
@@ -390,7 +391,7 @@
       const amount = Number(document.getElementById("transferMoney").value);
       const sender = accounts[currentAccount];
 
-      if (!accounts[receiver]) return alert("받는 계좌가 없습니다.");
+      if (!accounts[receiver]) return alert("받는 계좌가 잘못입력되었습니다.");
       if (receiver === currentAccount) return alert("본인 계좌로는 송금할 수 없습니다.");
       if (amount <= 0) return alert("송금 금액을 올바르게 입력해주세요.");
 
@@ -400,7 +401,7 @@
         fee = 0;
       }
 
-      if (amount + fee > sender.balance) return alert("잔액이 부족합니다. 송금 수수료도 포함됩니다.");
+      if (amount + fee > sender.balance) return alert("잔액이 부족합니다.");
 
       sender.balance -= amount + fee;
       accounts[receiver].balance += amount;
